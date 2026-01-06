@@ -1,0 +1,89 @@
+import numpy as np
+import matplotlib.pyplot as plt
+import sys
+
+def calculate_step_length(D, dt):
+    sigma = np.sqrt(2 * D * dt) #Small steps are very likely, huge steps are very unlikely. Specific to normal diffusion 
+    #2 is used instead of 4 (which is showed in the paper) to make the sigma suitable for
+    #rayleigh distribution that uses 2sigma for calculation)
+    u = np.random.rayleigh(scale=sigma) #Getting u value for the specific step. density Fd as described by Michalet
+    # the distribution of the magnitude of a two-dimensional random vector whose coordinates are independent
+    # identically distributed, mean 0 normal variables. The probability density function for the Rayleigh distribution.
+    return u #Fd(u) density step length value
+
+
+def get_direction(cur_x, cur_y, u):
+    angle = np.random.uniform(0, 2 * np.pi) #Uniform distribution from 0 to 360 degrees (2π).
+
+    #Convert from Polar to coordinates (X/Y)
+    dx = u * np.cos(angle)
+    dy = u * np.sin(angle)
+    return(cur_x + dx, cur_y + dy)
+
+
+def run_simulation(steps, D, time_step):
+    print("Processing simulation for f{steps} steps...")
+    #list initialisation
+    x_positions = [0.0]
+    y_positions = [0.0]
+    #location initialisation
+    x, y = 0.0, 0.0
+    #loop for each step 
+    for i in range(steps):
+        Fd_u = calculate_step_length(D, time_step)
+        x, y = get_direction(x, y, Fd_u) #the current positions are updated
+
+        #the coordinates of the latest steps are added to the lists
+        x_positions.append(x) 
+        y_positions.append(y)
+    print(f"Total steps saved: {len(x_positions)}")
+    print(f"Final location: {x_positions[-1]}, {y_positions[-1]}")
+    return (x_positions, y_positions)
+
+
+def visualisation(x_positions, y_positions):
+    plt.plot(x_positions, y_positions)
+
+def calculate_msd(x_pos, y_pos, time_step):
+    x = np.array(x_pos)
+    y = np.array(y_pos)
+
+    N = len(x) #how many frames there are 
+    max_lag = int(N * 0.25) # to avoid the noise all of the steps wont be taken, but the taken range can be changed.
+
+    lags_time = [] # X-axis (Time in seconds / time lag)
+    msd_values = [] # Y-axis (Micrometers squared)
+
+    print(f"Calculating MSD with {max_lag} max lag..")
+
+    for n in range(1, max_lag):
+        # Create shifted arrays to compare i vs i+n
+        diff_x = x[n:] - x[:-n]
+        diff_y = y[n:] - y[:-n]
+
+        #Square the displacements (The "Squared" part of MSD) : Euclidean distance and To stop Negatives from Ccnceling Positives -> right left on the axis
+        squared_dist = diff_x**2 + diff_y**2
+        #Taking the mean after getting squared value -> get a singular valid value
+        msd = np.mean(squared_dist)
+        msd_values.append(msd)
+        #Lag time creation for the Y-axis
+        lags_time.append(n * time_step)
+    return lags_time, msd_values
+
+
+
+def main():
+    N = 1000
+    time_step = 1/30 # 30 frames per second (FPS)
+    D = 9.0 # speed (micrometers^2 / second) will be changed into real cell values
+
+    coor_x, coor_y = run_simulation(N, D, time_step)
+    lags_time, msd_values = calculate_msd(coor_x, coor_y, time_step) #MSD CALCULATION IS NEEDED TO SEE THE RATE OF THE DISPLACEMENT THE CURVE HELPS TO DECIDE ON 
+    #WHICH TYPE OF DIFFUSION THE CELL MAKES 
+    visualisation(coor_x, coor_y) #Normal diffusion visualisation of each location throughout the time
+    print("Done succesfully, returning...")
+    plt.show()
+    return(0)
+
+if __name__ == "__main__":
+    main()
