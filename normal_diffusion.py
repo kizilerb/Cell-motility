@@ -41,9 +41,6 @@ def run_simulation(steps, D, time_step):
     return (x_positions, y_positions)
 
 
-def visualisation(x_positions, y_positions):
-    plt.plot(x_positions, y_positions)
-
 def calculate_msd(x_pos, y_pos, time_step):
     x = np.array(x_pos)
     y = np.array(y_pos)
@@ -71,6 +68,42 @@ def calculate_msd(x_pos, y_pos, time_step):
     return lags_time, msd_values
 
 
+def visualisation_with_msd(x_pos, y_pos, time_lags, msd_vals):
+    # Figure for the subplots
+    plt.figure(figsize=(12, 5))
+
+    # --- PLOT 1: The Trajectory ----------------
+    plt.subplot(1, 2, 1)
+    plt.plot(x_pos, y_pos, color='black', alpha=0.6, linewidth=1)
+    
+    # Mark Start (Green) and End (Red)
+    plt.scatter(x_pos[0], y_pos[0], color='green', s=100, label='Start') 
+    plt.scatter(x_pos[-1], y_pos[-1], color='red', s=100, label='End')
+    
+    plt.title("2D Particle Trajectory")
+    plt.xlabel("Position X (µm)")
+    plt.ylabel("Position Y (µm)")
+    plt.legend()
+    plt.axis('equal') # Important! Keeps the aspect ratio square so the path isn't distorted
+    plt.grid(True, alpha=0.3)
+
+    # --- PLOT 2: The MSD Curve (The Physics Check) -----------------------------
+    plt.subplot(1, 2, 2)
+    plt.plot(time_lags, msd_vals, 'b.-', markersize=8) 
+    
+    plt.title("Mean Squared Displacement (MSD)")
+    plt.xlabel("Time Lag $\Delta t$ (s)")
+    plt.ylabel("MSD ($\mu m^2$)")
+    plt.grid(True)
+    
+    # This helps to verify if the simulation is working
+    plt.text(0.05, 0.9, "If Linear = Normal Diffusion", transform=plt.gca().transAxes, color='green')
+    plt.text(0.05, 0.85, "If Curve Up = Directed", transform=plt.gca().transAxes, color='red')
+    plt.text(0.05, 0.8, "If Flat = Confined", transform=plt.gca().transAxes, color='orange')
+
+    plt.tight_layout()
+    plt.show()
+
 
 def main():
     N = 1000
@@ -80,9 +113,8 @@ def main():
     coor_x, coor_y = run_simulation(N, D, time_step)
     lags_time, msd_values = calculate_msd(coor_x, coor_y, time_step) #MSD CALCULATION IS NEEDED TO SEE THE RATE OF THE DISPLACEMENT THE CURVE HELPS TO DECIDE ON 
     #WHICH TYPE OF DIFFUSION THE CELL MAKES 
-    visualisation(coor_x, coor_y) #Normal diffusion visualisation of each location throughout the time
+    visualisation_with_msd(coor_x, coor_y, lags_time, msd_values) #Normal diffusion visualisation of each location throughout the time
     print("Done succesfully, returning...")
-    plt.show()
     return(0)
 
 if __name__ == "__main__":
