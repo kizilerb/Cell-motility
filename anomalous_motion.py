@@ -1,0 +1,104 @@
+import numpy as np
+from fbm import FBM
+import matplotlib.pyplot as plt
+
+
+def generate_fbm_track(N=500, alpha=0.5, D=0.5):
+	#Generates a sub-diffusive track using Fractional Brownian Motion (Wagner's Anomalous).
+	#alpha < 1.0 (Sub-diffusive) ->  It determines the linearity of the motion. 
+	hurst = alpha / 2.0 # 2H = alpha , due to FBM function 
+	# Generate X and Y(coordinates), function generates a path starting at time 0 -> N-1
+	#n->number of increments, starts from zero, length -> total physical time (T) the simulation runs for (1s for each)
+	f_gen = FBM(n=N-1, hurst=hurst, length=N, method='daviesharte') #initialisation/starter
+	#Davies-Harte produces mathematically exact Fractional Brownian Motion by Fast Fourier Transform which is faster
+	x = f_gen.fbm()#implementation
+	y = FBM(n=N-1, hurst=hurst, length=N, method='daviesharte').fbm()
+	
+	# Scale to match diffusion coefficient roughly
+	scale = np.sqrt(2 * D) * 5 # # The displacements for x- and y-direction are generated independently and scaled so that:
+	# MSD is <r_1^2> = 4 * D * Delta_t, for each dimension 2*D, 5 is to make numbers larger to see the difference since
+	#it doesn't matter during the calcultion of MSD (it can be deleted)
+	return np.column_stack((x, y)) * scale
+
+
+def generate_levy_track(N=500, mu=2.0, min_step=0.5):
+	#Generates a super-diffusive track using Lévy Flights.
+	#1 < mu <= 3 (mu=2 is optimal search since it is median)
+
+	# Inverse transform sampling for Pareto distribution P(l) ~ l^-mu
+	u = np.random.uniform(0, 1, size=N) #Small steps are more likely and higher numbers are 1% likely
+	step_lengths = min_step * (u ** (-1 / (mu - 1))) # BURADAYIM
+	
+	angles = np.random.uniform(0, 2*np.pi, size=N)
+	
+	steps_x = step_lengths * np.cos(angles)
+	steps_y = step_lengths * np.sin(angles)
+	
+	track_x = np.cumsum(steps_x)
+	track_y = np.cumsum(steps_y)
+	return np.column_stack((track_x, track_y))
+
+
+def calculate_msd(track):
+	#Returns lags and MSD values for a given track.
+	N = len(track)
+	max_lag = int(N // 4)
+	msd = np.zeros(max_lag)
+	lags = np.arange(1, max_lag + 1)
+	
+	for i, lag in enumerate(lags):
+		diffs = track[lag:] - track[:-lag]
+		sq_dists = np.sum(diffs**2, axis=1)
+		msd[i] = np.mean(sq_dists)
+		
+	return lags, msd
+
+
+def visualize_analysis(track, title, theory_slope):
+	#Calculates MSD and plots both Trajectory and MSD Graph in one row.
+	lags, msd = calculate_msd(track)
+	
+	fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
+	
+	# Plot 1: Trajectory
+	ax1.plot(track[:, 0], track[:, 1], alpha=0.7, lw=1)
+	ax1.scatter(track[0, 0], track[0, 1], c='green', label='Start')
+	ax1.scatter(track[-1, 0], track[-1, 1], c='red', marker='x', label='End')
+	ax1.set_title(f"Trajectory: {title}")
+	ax1.set_xlabel("X")
+	ax1.set_ylabel("Y")
+	ax1.axis('equal')
+	ax1.legend()
+
+	# Plot 2: MSD
+	ax2.loglog(lags, msd, '.-', alpha=0.6, label='Data MSD')
+	
+	# Reference Slope Line
+	# fit_line = A * t^slope
+	fit_line = msd[0] * (lags / lags[0])**theory_slope
+	ax2.loglog(lags, fit_line, 'r--', label=f'Ref Slope ({theory_slope})')
+	
+	ax2.set_title(f"MSD (Log-Log): {title}")
+	ax2.set_xlabel("Time Lag (tau)")
+	ax2.set_ylabel("Mean Squared Displacement")
+	ax2.legend()
+	ax2.grid(True, which="both", alpha=0.3)
+
+	plt.tight_layout()
+	plt.show()
+
+
+
+def main():
+	print("--- 1. Generating Anomalous Diffusion (fBm) ---")
+	# Alpha = 0.4 means sub-diffusive (crowded)
+	fbm_track = generate_fbm_track(N=500, alpha=0.4)
+	visualize_analysis(fbm_track, "fBm (Sub-diffusive, alpha=0.4)", theory_slope=0.4)
+	
+	print("\n--- 2. Generating Lévy Flight ---")
+	# Mu = 2.0 is close to ballistic/super-diffusive
+	levy_track = generate_levy_track(N=500, mu=2.0)
+	visualize_analysis(levy_track, "Lévy Flight (Super-diffusive, mu=2.0)", theory_slope=1.8)
+
+if __name__ == "__main__":
+	main()

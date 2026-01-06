@@ -119,3 +119,9 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+#NOTES:
+# If this is a valid data then the next data that will be created are for:
+# Directed Motion: Shaking + A Motor (Velocity).
+# Confined Diffusion: Shaking + A Wall
+# Calculate_step lentgth and get direction functions can be integrated before adding the functions for other movements.
