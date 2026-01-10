@@ -18,6 +18,8 @@ def generate_fbm_track(N=500, alpha=0.5, D=0.5):
 	scale = np.sqrt(2 * D) * 5 # # The displacements for x- and y-direction are generated independently and scaled so that:
 	# MSD is <r_1^2> = 4 * D * Delta_t, for each dimension 2*D, 5 is to make numbers larger to see the difference since
 	#it doesn't matter during the calcultion of MSD (it can be deleted)
+
+	#scale -> transforms the raw mathematical output into values that represent actual distances (like μm)
 	return np.column_stack((x, y)) * scale
 
 
@@ -95,8 +97,10 @@ def main():
 	D_range = (0.1, 9.0)  # Min and Max Diffusion Coefficient from Dosset et al.
 	random_D_sub = np.random.uniform(*D_range)
 
-	# Alpha = 0.4 means sub-diffusive (crowded)
-	fbm_track = generate_fbm_track(N=500, alpha=0.4, D = random_D_sub)
+	# getting an alpha value that is alpha<1 for anomalous range 
+	alpha_random = np.random.uniform(0.1, 0.9) 
+
+	fbm_track = generate_fbm_track(N=500, alpha=alpha_random, D = random_D_sub)
 	visualize_analysis(fbm_track, f"fBm (alpha=0.4, D={random_D_sub:.2f})", theory_slope=0.4)
 	
 	print("\n--- 2. Generating Lévy Flight ---")
