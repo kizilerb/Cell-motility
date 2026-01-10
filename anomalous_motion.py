@@ -91,9 +91,13 @@ def visualize_analysis(track, title, theory_slope):
 
 def main():
 	print("--- 1. Generating Anomalous Diffusion (fBm) ---")
+
+	D_range = (0.1, 9.0)  # Min and Max Diffusion Coefficient from Dosset et al.
+	random_D_sub = np.random.uniform(*D_range)
+
 	# Alpha = 0.4 means sub-diffusive (crowded)
-	fbm_track = generate_fbm_track(N=500, alpha=0.4)
-	visualize_analysis(fbm_track, "fBm (Sub-diffusive, alpha=0.4)", theory_slope=0.4)
+	fbm_track = generate_fbm_track(N=500, alpha=0.4, D = random_D_sub)
+	visualize_analysis(fbm_track, f"fBm (alpha=0.4, D={random_D_sub:.2f})", theory_slope=0.4)
 	
 	print("\n--- 2. Generating Lévy Flight ---")
 	# Mu = 2.0 is close to ballistic/super-diffusive

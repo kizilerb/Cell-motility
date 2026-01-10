@@ -109,6 +109,7 @@ def main():
     N = 1000
     time_step = 1/30 # 30 frames per second (FPS)
     D = 9.0 # speed (micrometers^2 / second) will be changed into real cell values
+    #also the range of the real cell values can be given and randomly selected for each run to create more accurate data
 
     coor_x, coor_y = run_simulation(N, D, time_step)
     lags_time, msd_values = calculate_msd(coor_x, coor_y, time_step) #MSD CALCULATION IS NEEDED TO SEE THE RATE OF THE DISPLACEMENT THE CURVE HELPS TO DECIDE ON 
