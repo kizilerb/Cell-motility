@@ -3,7 +3,7 @@ from fbm import FBM
 import matplotlib.pyplot as plt
 
 
-def generate_fbm_track(N=500, alpha=0.5, D=0.5):
+def generate_fbm_track(N=2000, alpha=0.5, D=0.5):
 	#Generates a sub-diffusive track using Fractional Brownian Motion (Wagner's Anomalous).
 	#alpha < 1.0 (Sub-diffusive) ->  It determines the linearity of the motion. 
 	hurst = alpha / 2.0 # 2H = alpha , due to FBM function 
@@ -23,7 +23,7 @@ def generate_fbm_track(N=500, alpha=0.5, D=0.5):
 	return np.column_stack((x, y)) * scale
 
 
-def generate_levy_track(N=500, mu=2.0, min_step=0.5):
+def generate_levy_track(N=2000, mu=2.0, min_step=0.5):
 	#Generates a super-diffusive track using Lévy Flights.
 	#1 < mu <= 3 (mu=2 is optimal search since it is median)
 
@@ -88,8 +88,11 @@ def visualize_analysis(track, title, theory_slope):
 	
 	# Reference Slope Line
 	# fit_line = A * t^slope
+	brownian_line = msd[0] * (lags / lags[0])**1.0
+	ax2.loglog(lags, brownian_line, color='grey', linestyle='--', alpha=0.5, label='Normal (Slope=1.0)')
+
 	fit_line = msd[0] * (lags / lags[0])**theory_slope
-	ax2.loglog(lags, fit_line, 'r--', label=f'Ref. Slope ({theory_slope})')
+	ax2.loglog(lags, fit_line, 'r--', label=f'Ref. Slope ({theory_slope:.2f})')
 	
 	ax2.set_title(f"MSD (Log-Log): {title}")
 	ax2.set_xlabel("Time Lag (tau)")
@@ -112,17 +115,18 @@ def main():
 	alpha_random = np.random.uniform(0.1, 0.9) 
 
 	fbm_track = generate_fbm_track(N=500, alpha=alpha_random, D = random_D_sub)
-	visualize_analysis(fbm_track, f"fBm (alpha=0.4, D={random_D_sub:.2f})", theory_slope=0.4)
+	#theory slope is used to show how much the particle "deviates" from the standard Brownian model (gaussian random walk).
+	visualize_analysis(fbm_track, f"fBm (Sub-diffusive, alpha={alpha_random:.2f}, D={random_D_sub:.2f})", theory_slope=alpha_random)
 	
 	print("\n--- 2. Generating Lévy Flight ---")
 	# Randomize the scale and mu for Lévy tracks
-	random_mu = np.random.uniform(1.01, 2.99) # 1<mu<3 the range is given in Nurzaman et. al
+	random_mu = np.random.uniform(1.1, 2.5) # 1<mu<3 the range is given in Nurzaman et. al
 	#bridge the gap between the camera's minimum detection limit (localization precision) and the physical boundaries of a cell
 	random_min_step = np.random.uniform(0.01, 0.5) # Range: 0.01 to 0.5 micrometers
 	levy_track = generate_levy_track(N=500, mu=random_mu, min_step=random_min_step)
 
-	#theory slope is used to compare the visual with normal diffusion where alpha(theory_slope) is 1
-	visualize_analysis(levy_track, "Lévy Flight (Super-diffusive, mu=2.0)", theory_slope=1.8)
+	#theory slope is used to show how much the particle "deviates" from the standard Brownian model.
+	visualize_analysis(levy_track, f"Lévy Flight (Super-diffusive, mu={random_mu:.2f}, min step= {random_min_step:.2f})", theory_slope=3-random_mu)
 
 if __name__ == "__main__":
 	main()
