@@ -15,7 +15,7 @@ def calculate_step_length(D, dt):
 def get_direction(cur_x, cur_y, u):
     angle = np.random.uniform(0, 2 * np.pi) #Uniform distribution from 0 to 360 degrees (2π).
 
-    #Convert from Polar to coordinates (X/Y)
+    #Convert from Polar to coordinates (X/Y) by splitting the total length by using random angle 
     dx = u * np.cos(angle)
     dy = u * np.sin(angle)
     return(cur_x + dx, cur_y + dy)
