@@ -105,6 +105,13 @@ def main():
     N_frames = 500
     D_val = np.random.uniform(0.05, 0.2)   # Diffusion coefficient (µm²/s)
     R_val = np.random.uniform(5.0, 15.0)   # Circular Boundary radius in µm
+
+    """
+    These values are used to get the graph line closer to the plateau
+    D_val = 0.2
+    R_val= 5.0
+    N_frames = 2000
+    """
     
     # Generate the confined track
     confined_track = generate_confined_motion(N_frames, D_val, R_val)
