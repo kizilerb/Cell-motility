@@ -50,6 +50,7 @@ def calculate_msd(track, time_step=1.0):
 
 	N = len(track)
 	max_lag = int(N // 4)
+	
 	msd_values = []
 	lags_time = []
 	
