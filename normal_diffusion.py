@@ -106,6 +106,7 @@ def visualisation_with_msd(x_pos, y_pos, time_lags, msd_vals):
 
 
 def msd_related_visualisation(N,time_step,D):
+    print("--- PART 1: Visualizing a single trajectory ---")
     coor_x, coor_y = run_simulation(N, D, time_step)
     lags_time, msd_values = calculate_msd(coor_x, coor_y, time_step) #MSD CALCULATION IS NEEDED TO SEE THE RATE OF THE DISPLACEMENT THE CURVE HELPS TO DECIDE ON 
     #WHICH TYPE OF DIFFUSION THE CELL MAKES 
@@ -145,13 +146,16 @@ def generate_multiple_trajectories(num_trajectories, steps, D, time_step):
 
 def data_generation_to_be_saved(N,D,time_step,num_samples):
 
+    print("\n--- PART 2: Generating dataset for LSTM ---")
     dataset_array = generate_multiple_trajectories(num_samples, N, D, time_step)
 
     # Creating dummy labels for Normal Diffusion (Let's say Normal Diffusion = Class 0)
     labels = np.zeros(num_samples) 
     
-    # Save it using the best practice we discussed!
-    np.savez_compressed('normal_diffusion_dataset.npz', X=dataset_array, y=labels)
+    # Saving it
+    np.savez_compressed('./normal_diffusion_paths/normal_diffusion_dataset.npz', X=dataset_array, y=labels)
+    """Capital X (Matrix): Represents all the Input Features, the entire 3D array of movements.
+    Lowercase y (Vector): Represents the Output / Labels / Targets, the 0 for normal diffusion."""
     print("Dataset saved and ready for LSTM!")
 
 def main():
@@ -160,7 +164,7 @@ def main():
     D = 9.0 # speed (micrometers^2 / second) will be changed into real cell values
     #also the range of the real cell values can be given and randomly selected for each run to create more accurate data
 
-    msd_related_visualisation(N,time_step,D) #This is aimed to see and generate one trajectory and its MSD plot, if you don't want that please make it a comment line.
+    #msd_related_visualisation(N,time_step,D) #This is aimed to see and generate one trajectory and its MSD plot, if you don't want that please make it a comment line.
 
     num_samples = 1000 # Generate 1000 separate trajectories!
     data_generation_to_be_saved(N,D,time_step,num_samples)
