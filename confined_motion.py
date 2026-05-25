@@ -1,6 +1,17 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
+
+def get_random_confined_params():
+    """
+    Returns randomized D (Diffusion Coefficient) and R (Boundary Radius).
+    Ensures data diversity for the LSTM model.
+    """
+    D_val = np.random.uniform(0.05, 0.2)
+    R_val = np.random.uniform(5.0, 15.0)
+    return D_val, R_val
+
+
 def generate_confined_motion(N, D, R_limit, dt=1.0):
     #dt      : Time interval between recorded frames
 
@@ -61,10 +72,10 @@ def calculate_msd(trajectory, time_step=1.0):
         
     return np.array(lags_time), np.array(msd_values)
 
-def visualize_analysis(track, title, theory_slope):
+def visualize_analysis(track, title, theory_slope, dt=1.0):
     # Plots Trajectory and Log-Log MSD with Normal and Plateau reference lines.
 
-    lags, msd = calculate_msd(track)
+    lags, msd = calculate_msd(track, time_step=dt)
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
     
     # ----- Plot 1: Trajectory -------------------
@@ -101,25 +112,64 @@ def visualize_analysis(track, title, theory_slope):
     plt.show()
 
 
+def generate_multiple_trajectories_confined(num_samples, N_steps, dt):
+    """
+    Generates dataset for confined tracks.
+    Randomizes parameters PER TRACK to ensure ML data diversity.
+    """
+    print(f"Generating {num_samples} confined trajectories...")
+    all_trajectories = []
+    
+    for i in range(num_samples):
+        D_val, R_val = get_random_confined_params()
+        
+        single_track = generate_confined_motion(N_steps, D_val, R_val, dt=dt)
+        all_trajectories.append(single_track)
+        
+    final_dataset = np.array(all_trajectories)
+    print(f"Successfully generated dataset with shape: {final_dataset.shape}")
+    return final_dataset
+
+
+def data_generation_to_be_saved(N_steps, dt, num_samples):
+    print("\n--- PART 2: Generating dataset for LSTM ---")
+    dataset_array = generate_multiple_trajectories_confined(num_samples, N_steps, dt)
+    
+    # Label for Confined Diffusion is 2! (np.full creates an array completely filled with 2s)
+    labels = np.full(num_samples, 2) 
+    
+    # Save using X and y notation
+    np.savez_compressed('./confined_diffusion_dataset.npz', X=dataset_array, y=labels)
+    print("Confined Motion Dataset (Label 2) saved and ready for LSTM!")
+
+
 def main():
-    N_frames = 500
-    D_val = np.random.uniform(0.05, 0.2)   # Diffusion coefficient (µm²/s)
-    R_val = np.random.uniform(5.0, 15.0)   # Circular Boundary radius in µm
 
-    """
-    These values are used to get the graph line closer to the plateau
-    D_val = 0.2
-    R_val= 5.0
-    N_frames = 2000
-    """
-    
-    # Generate the confined track
-    confined_track = generate_confined_motion(N_frames, D_val, R_val)
-    
-    # Visualize: theory_slope is set to ~0 to represent the plateau
-    # Plateu : The physical limit where the cell can no longer move further away.
-    visualize_analysis(confined_track, f"Confined Motion (D={D_val:.2f}, R={R_val:.1f}μm)", theory_slope=0.05)
+    N_frames = 1001 # number of coordinates
+    time_step = 1/30 # 30 FPS
 
+    # Circular Boundary radius in µm
+    # Diffusion coefficient (µm²/s)
+    D_val, R_val = get_random_confined_params()
+
+    SHOW_PLOT = False
+    if SHOW_PLOT:
+        if(0):
+            # These values are used to get the graph line closer to the plateau
+            D_val = 0.2
+            R_val= 5.0
+        # Generate the confined track
+        print("--- PART 1: Visualizing a single trajectory ---")
+        confined_track = generate_confined_motion(N_frames, D_val, R_val, dt=time_step)
+        # Visualize: theory_slope is set to ~0 to represent the plateau
+        # Plateu : The physical limit where the cell can no longer move further away.
+        visualize_analysis(confined_track, f"Confined Motion (D={D_val:.2f}, R={R_val:.1f}μm)", theory_slope=0.05, dt=time_step)
+
+    num_samples = 1000 
+    data_generation_to_be_saved(N_frames, time_step, num_samples)
+
+    print("\nAll tasks completed successfully!")
+    return(0)
 
 if __name__ == "__main__":
     main()
