@@ -1,6 +1,16 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
+def get_random_directed_params():
+    """
+    Returns randomized V (Velocity), D (Diffusion Coefficient), and omega (Angular Velocity).
+    This ensures data diversity (variance) for the LSTM model, preventing overfitting.
+    """
+    V_val = np.random.uniform(0.1, 0.5)
+    D_val = np.random.uniform(0.01, 0.05)
+    omega_val = np.random.uniform(0, 0.05)
+    return V_val, D_val, omega_val
+
 
 def generate_directed_motion_hybrid(N, v, D, dt=1.0, omega=0.02):
     #D: Diffusion coefficient for noise
@@ -29,6 +39,7 @@ def generate_directed_motion_hybrid(N, v, D, dt=1.0, omega=0.02):
     
     return np.column_stack((final_x, final_y))
 
+
 def calculate_msd(trajectory, time_step=1.0):
     """Calculates Mean Squared Displacement using the shifted array method."""
     x = trajectory[:, 0]
@@ -49,9 +60,10 @@ def calculate_msd(trajectory, time_step=1.0):
         
     return np.array(lags_time), np.array(msd_values)
 
-def visualize_analysis(track, title, theory_slope):
+
+def visualize_analysis(track, title, theory_slope, time_step=1.0):
     #Plots Trajectory and Log-Log MSD with Normal and Theory reference lines.
-    lags, msd = calculate_msd(track)
+    lags, msd = calculate_msd(track, time_step)
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
     
     # Plot 1 - Trajectory
@@ -86,22 +98,67 @@ def visualize_analysis(track, title, theory_slope):
     plt.tight_layout()
     plt.show()
 
-def main():
-    # Parameters following your biological scale (0.01 to 0.5 μm range logic)
-    N_steps = 2000
-    V_val = np.random.uniform(0.1, 0.5)  # Velocity in μm/s active transport range is used for now - chemotactic or haptotactic drive
-    D_val = np.random.uniform(0.01, 0.05) # Small diffusion noise - Protrusive Noise
-    omega_random = np.random.uniform(0, 0.05)
-    T = N_steps * 1.0 # Total duration
 
-    # Generate the directed track
-    directed_track = generate_directed_motion_hybrid(N_steps, V_val, D_val,omega=omega_random)
+def generate_multiple_trajectories_directed(num_samples, N_steps, dt=1.0):
+    """
+    Generates a 3D NumPy array of multiple directed trajectories.
+    Calls 'generate_directed_motion_hybrid' function.
+    """
+    print(f"Generating {num_samples} directed trajectories...")
+    all_trajectories = []
     
-    # Calculate Wagner's Ratio R -> DM equation 11th in simulations part
-    R_ratio = (V_val**2 * T) / (4 * D_val)
+    for i in range(num_samples):
+        # Randomizing parameters for each track to ensure ML data diversity
+        V_val, D_val, omega_random = get_random_directed_params()
+        
+        single_track = generate_directed_motion_hybrid(N_steps, V_val, D_val, dt, omega=omega_random)
+        all_trajectories.append(single_track)
+        
+    final_dataset = np.array(all_trajectories)
+    print(f"Successfully generated dataset with shape: {final_dataset.shape}")
+    return final_dataset
 
-    # Visualize: Theory slope for Directed Motion is always 2.0
-    visualize_analysis(directed_track, f"Hybrid Wagner (R={R_ratio:.2f})", theory_slope=2.0)
+
+def data_generation_to_be_saved(N_steps, dt, num_samples):
+    print("\n--- PART 2: Generating dataset for LSTM ---")
+    dataset_array = generate_multiple_trajectories_directed(num_samples, N_steps, dt)
+    
+    # Label for Directed Motion is 1! (np.ones creates an array filled with 1s)
+    labels = np.ones(num_samples) 
+    
+    # Saving it using X and y notation
+    np.savez_compressed('./directed_motion_dataset.npz', X=dataset_array, y=labels)
+    print("Dataset saved and ready for LSTM!")
+
+
+def main():
+    # Parameters following biological scale (0.01 to 0.5 μm range logic)
+    N_steps = 1001
+    time_step = 1/30 # 30 FPS
+
+    # V_val = Velocity in μm/s active transport range is used for now - chemotactic or haptotactic drive
+    # D_val = Small diffusion noise - Protrusive Noise
+    V_val, D_val, omega_random = get_random_directed_params()
+
+    # if the visualisation and getting one track is not needed just leave if() be 0
+    if (1):
+        # Generate one directed track
+        print("--- PART 1: Visualizing a single trajectory ---")
+        directed_track = generate_directed_motion_hybrid(N_steps, V_val, D_val,time_step, omega=omega_random)
+        
+        # Calculate Wagner's Ratio R -> DM equation 11th in simulations part
+        T = N_steps * 1.0 # Total duration
+        R_ratio = (V_val**2 * T) / (4 * D_val)
+
+        # Visualize: Theory slope for Directed Motion is always 2.0
+        visualize_analysis(directed_track, f"Hybrid Wagner (R={R_ratio:.2f})", theory_slope=2.0, time_step=time_step)
+
+    # Data set generation
+    num_samples = 5
+    data_generation_to_be_saved(N_steps, time_step, num_samples)
+
+    print("\nAll tasks completed successfully!")
+    return 0
 
 
 if __name__ == "__main__":
