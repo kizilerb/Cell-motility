@@ -105,18 +105,68 @@ def visualisation_with_msd(x_pos, y_pos, time_lags, msd_vals):
     plt.show()
 
 
-def main():
-    N = 1000
-    time_step = 1/30 # 30 frames per second (FPS)
-    D = 9.0 # speed (micrometers^2 / second) will be changed into real cell values
-    #also the range of the real cell values can be given and randomly selected for each run to create more accurate data
-
+def msd_related_visualisation(N,time_step,D):
     coor_x, coor_y = run_simulation(N, D, time_step)
     lags_time, msd_values = calculate_msd(coor_x, coor_y, time_step) #MSD CALCULATION IS NEEDED TO SEE THE RATE OF THE DISPLACEMENT THE CURVE HELPS TO DECIDE ON 
     #WHICH TYPE OF DIFFUSION THE CELL MAKES 
     visualisation_with_msd(coor_x, coor_y, lags_time, msd_values) #Normal diffusion visualisation of each location throughout the time
     print("Done succesfully, returning...")
     return(0)
+
+
+def generate_multiple_trajectories(num_trajectories, steps, D, time_step):
+    """
+    Generates a specified number of normal diffusion trajectories using the existing run_simulation function.
+    Formats the output into a 3D NumPy array suitable for Deep Learning (LSTM) training.
+    
+    Array Shape: (samples, timesteps, features) -> (num_trajectories, steps + 1, 2)
+    """
+    print(f"Generating {num_trajectories} trajectories...")
+    
+    all_trajectories = [] # List to hold all generated tracks
+    
+    for i in range(num_trajectories):
+        # 1. Call your exact existing function without any changes
+        coor_x, coor_y = run_simulation(steps, D, time_step)
+        
+        # 2. Combine the separate X and Y lists into a single 2D array for this specific track
+        # np.column_stack takes [x1, x2...] and [y1, y2...] and makes [[x1, y1], [x2, y2]...]
+        single_track = np.column_stack((coor_x, coor_y))
+        
+        # 3. Add this track to our main dataset list
+        all_trajectories.append(single_track)
+        
+    # 4. Convert the entire list of tracks into a 3D NumPy array
+    final_dataset = np.array(all_trajectories)
+    
+    print(f"Successfully generated dataset with shape: {final_dataset.shape}")
+    return final_dataset
+
+
+def data_generation_to_be_saved(N,D,time_step,num_samples):
+
+    dataset_array = generate_multiple_trajectories(num_samples, N, D, time_step)
+
+    # Creating dummy labels for Normal Diffusion (Let's say Normal Diffusion = Class 0)
+    labels = np.zeros(num_samples) 
+    
+    # Save it using the best practice we discussed!
+    np.savez_compressed('normal_diffusion_dataset.npz', X=dataset_array, y=labels)
+    print("Dataset saved and ready for LSTM!")
+
+def main():
+    N = 1000
+    time_step = 1/30 # 30 frames per second (FPS)
+    D = 9.0 # speed (micrometers^2 / second) will be changed into real cell values
+    #also the range of the real cell values can be given and randomly selected for each run to create more accurate data
+
+    msd_related_visualisation(N,time_step,D) #This is aimed to see and generate one trajectory and its MSD plot, if you don't want that please make it a comment line.
+
+    num_samples = 1000 # Generate 1000 separate trajectories!
+    data_generation_to_be_saved(N,D,time_step,num_samples)
+
+    
+   
 
 if __name__ == "__main__":
     main()
