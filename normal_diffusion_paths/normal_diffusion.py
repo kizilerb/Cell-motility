@@ -2,6 +2,14 @@ import numpy as np
 import matplotlib.pyplot as plt
 import sys
 
+def get_random_D():
+    """
+    Returns a randomized Diffusion Coefficient (D) within a biologically realistic range.
+    This ensures data diversity (variance) for the LSTM model.
+    """
+    # Change 5.0 and 15.0 scale to match the exact scale that is needed 
+    return np.random.uniform(5.0, 15.0)
+
 def calculate_step_length(D, dt):
     sigma = np.sqrt(2 * D * dt) #Small steps are very likely, huge steps are very unlikely. Specific to normal diffusion 
     #2 is used instead of 4 (which is showed in the paper) to make the sigma suitable for
@@ -115,7 +123,7 @@ def msd_related_visualisation(N,time_step,D):
     return(0)
 
 
-def generate_multiple_trajectories(num_trajectories, steps, D, time_step):
+def generate_multiple_trajectories(num_trajectories, steps, time_step):
     """
     Generates a specified number of normal diffusion trajectories using the existing run_simulation function.
     Formats the output into a 3D NumPy array suitable for Deep Learning (LSTM) training.
@@ -128,7 +136,7 @@ def generate_multiple_trajectories(num_trajectories, steps, D, time_step):
     
     for i in range(num_trajectories):
         # 1. Call your exact existing function without any changes
-        coor_x, coor_y = run_simulation(steps, D, time_step)
+        coor_x, coor_y = run_simulation(steps, get_random_D(), time_step)
         
         # 2. Combine the separate X and Y lists into a single 2D array for this specific track
         # np.column_stack takes [x1, x2...] and [y1, y2...] and makes [[x1, y1], [x2, y2]...]
@@ -144,10 +152,10 @@ def generate_multiple_trajectories(num_trajectories, steps, D, time_step):
     return final_dataset
 
 
-def data_generation_to_be_saved(N,D,time_step,num_samples):
+def data_generation_to_be_saved(N,time_step,num_samples):
 
     print("\n--- PART 2: Generating dataset for LSTM ---")
-    dataset_array = generate_multiple_trajectories(num_samples, N, D, time_step)
+    dataset_array = generate_multiple_trajectories(num_samples, N, time_step)
 
     # Creating dummy labels for Normal Diffusion (Let's say Normal Diffusion = Class 0)
     labels = np.zeros(num_samples) 
@@ -161,13 +169,14 @@ def data_generation_to_be_saved(N,D,time_step,num_samples):
 def main():
     N = 1000
     time_step = 1/30 # 30 frames per second (FPS)
-    D = 9.0 # speed (micrometers^2 / second) will be changed into real cell values
+    D = get_random_D()# speed (micrometers^2 / second) will be changed into real cell values
     #also the range of the real cell values can be given and randomly selected for each run to create more accurate data
 
-    #msd_related_visualisation(N,time_step,D) #This is aimed to see and generate one trajectory and its MSD plot, if you don't want that please make it a comment line.
+    #This is aimed to see and generate one trajectory and its MSD plot, if you don't want that please make it a comment line.
+    msd_related_visualisation(N,time_step,D) 
 
     num_samples = 1000 # Generate 1000 separate trajectories!
-    data_generation_to_be_saved(N,D,time_step,num_samples)
+    data_generation_to_be_saved(N,time_step,num_samples)
 
     
    
@@ -177,6 +186,5 @@ if __name__ == "__main__":
 
 #NOTES:
 # If this is a valid data then the next data that will be created are for:
-# Directed Motion: Shaking + A Motor (Velocity).
-# Confined Diffusion: Shaking + A Wall
-# Calculate_step lentgth and get direction functions can be integrated before adding the functions for other movements.
+# Calculate_step length and get direction functions can be integrated before adding the functions for other movements.
+# Scale of randomized D value should be changed according to the research.
