@@ -153,7 +153,7 @@ def data_generation_to_be_saved(N,D,time_step,num_samples):
     labels = np.zeros(num_samples) 
     
     # Saving it
-    np.savez_compressed('./normal_diffusion_paths/normal_diffusion_dataset.npz', X=dataset_array, y=labels)
+    np.savez_compressed('./normal_diffusion_dataset.npz', X=dataset_array, y=labels)
     """Capital X (Matrix): Represents all the Input Features, the entire 3D array of movements.
     Lowercase y (Vector): Represents the Output / Labels / Targets, the 0 for normal diffusion."""
     print("Dataset saved and ready for LSTM!")
