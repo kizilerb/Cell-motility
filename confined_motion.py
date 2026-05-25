@@ -27,19 +27,25 @@ def generate_confined_motion(N, D, R_limit, dt=1.0):
     # Tracking the "hidden" current position through sub-steps as Wagner proposed
     curr_x, curr_y = 0.0, 0.0
     
+    # Generate a small Gaussian kick for the sub-step
+    # Generate ALL random noise for this specific cell in one single massive batch before the loop starts
+    dx_matrix = np.random.normal(0, sigma_sub, (N, n_substeps)) # sigma_sub is used to get smaller distance for smaller (sub) step
+    dy_matrix = np.random.normal(0, sigma_sub, (N, n_substeps))
+
+    # We square the radius once here, so we don't have to calculate np.sqrt() 100 million times below
+    R_squared = R_limit**2
+
     for i in range(1, N):
         # Performing 100 mini-moves before the next "camera" frame
-        for _ in range(n_substeps):
-            # Generate a small Gaussian kick for the sub-step
-            dx = np.random.normal(0, sigma_sub) # sigma_sub is used to get smaller distance for smaller (sub) step
-            dy = np.random.normal(0, sigma_sub)
-            
-            trial_x = curr_x + dx
-            trial_y = curr_y + dy
+        for j in range(n_substeps):
+
+            # Pre-generated noise is added to the matrices.
+            trial_x = curr_x + dx_matrix[i, j]
+            trial_y = curr_y + dy_matrix[i, j]
             
             # Wagner Boundary Condition: Update only if trial position is within radius
             # This is a rejection-based reflective boundary
-            if np.sqrt(trial_x**2 + trial_y**2) < R_limit:
+            if (trial_x**2 + trial_y**2) < R_squared:
                 curr_x, curr_y = trial_x, trial_y
             # Else: If it hits the wall, position remains the same for this sub-step
         
@@ -125,6 +131,7 @@ def generate_multiple_trajectories_confined(num_samples, N_steps, dt):
         
         single_track = generate_confined_motion(N_steps, D_val, R_val, dt=dt)
         all_trajectories.append(single_track)
+        print(f"Generating data number {i}")
         
     final_dataset = np.array(all_trajectories)
     print(f"Successfully generated dataset with shape: {final_dataset.shape}")
