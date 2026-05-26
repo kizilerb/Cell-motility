@@ -3,6 +3,18 @@ from fbm import FBM
 import matplotlib.pyplot as plt
 
 
+def get_random_fbm_params():
+    random_D_sub = np.random.uniform(0.1, 9.0)
+    alpha_random = np.random.uniform(0.1, 0.9)
+    return random_D_sub, alpha_random
+
+
+def get_random_levy_params():
+    random_mu = np.random.uniform(1.1, 2.5)
+    random_min_step = np.random.uniform(0.01, 0.5)
+    return random_mu, random_min_step
+
+
 def generate_fbm_track(N=2000, alpha=0.5, D=0.5):
 	#Generates a sub-diffusive track using Fractional Brownian Motion (Wagner's Anomalous).
 	#alpha < 1.0 (Sub-diffusive) ->  It determines the linearity of the motion. 
@@ -105,29 +117,87 @@ def visualize_analysis(track, title, theory_slope):
 	plt.show()
 
 
+def generate_multiple_trajectories_fbm(num_samples, N_steps):
+	print(f"Generating {num_samples} fBm (Sub-diffusive) trajectories...")
+	all_trajectories = []
+	for i in range(num_samples):
+		D_val, alpha_val = get_random_fbm_params()
+		single_track = generate_fbm_track(N=N_steps, alpha=alpha_val, D=D_val)
+		all_trajectories.append(single_track)
+		print(f"Levy Track sample num {i + 1} is being generated.")
+	return np.array(all_trajectories)
+
+
+def generate_multiple_trajectories_levy(num_samples, N_steps):
+	print(f"Generating {num_samples} Lévy Flight trajectories...")
+	all_trajectories = []
+	for i in range(num_samples):
+		mu_val, min_step_val = get_random_levy_params()
+		single_track = generate_levy_track(N=N_steps, mu=mu_val, min_step=min_step_val)
+		all_trajectories.append(single_track)
+		print(f"Levy Track sample num {i + 1} is being generated.")
+	return np.array(all_trajectories)
+
+
+def data_generation_to_be_saved(N_steps, num_samples):
+    print("\n--- PART 2: Generating Combined Anomalous Dataset for LSTM ---")
+    
+    # Both types of data are generated separately
+    fbm_dataset = generate_multiple_trajectories_fbm(num_samples, N_steps)
+    levy_dataset = generate_multiple_trajectories_levy(num_samples, N_steps)
+    
+    # Integrate both data sets into one tensor (np.vstack appends after each other vertically)
+    # New size: (2000, 1001, 2)
+    combined_trajectories = np.vstack((fbm_dataset, levy_dataset))
+    
+    # All of them are labeled as Class 3 (Anomalous)
+    main_labels = np.full(2 * num_samples, 3) 
+    
+    # Sub-labels (For me): fBm is 0, Lévy is 1
+    fbm_sub_labels = np.zeros(num_samples)
+    levy_sub_labels = np.ones(num_samples)
+    # These are also concatenated to have a labeled 2000 motions data for anomalous
+    sub_labels = np.concatenate((fbm_sub_labels, levy_sub_labels))
+    
+    np.savez_compressed('./anomalous_diffusion_dataset.npz', 
+                        X=combined_trajectories, 
+                        y=main_labels, 
+                        sub_classes=sub_labels)
+    
+    print(f"Dataset successfully saved! Total tracks: {len(combined_trajectories)}")
+    print("LSTM will classify all of them as Class 3, but you can track them using 'sub_classes'.")
+
 
 def main():
-	print("--- 1. Generating Anomalous Diffusion (fBm) ---")
 
-	D_range = (0.1, 9.0)  # Min and Max Diffusion Coefficient from Dosset et al.
-	random_D_sub = np.random.uniform(*D_range)
+	N_steps = 1001
+	SHOW_PLOT = False # Toggle this to True if you want to see the plots
+    
+	if SHOW_PLOT:
+		print("--- 1. Generating Anomalous Diffusion (fBm) ---")
 
-	# getting an alpha value that is alpha<1 for anomalous range 
-	alpha_random = np.random.uniform(0.1, 0.9) 
+		# D_range and random_D_sub = Min and Max Diffusion Coefficient from Dosset et al.
+		# getting an alpha value that is alpha<1 for anomalous range 
+		random_D_sub, alpha_random = get_random_fbm_params()
 
-	fbm_track = generate_fbm_track(N=500, alpha=alpha_random, D = random_D_sub)
-	#theory slope is used to show how much the particle "deviates" from the standard Brownian model (gaussian random walk).
-	visualize_analysis(fbm_track, f"fBm (Sub-diffusive, alpha={alpha_random:.2f}, D={random_D_sub:.2f})", theory_slope=alpha_random)
+		fbm_track = generate_fbm_track(N=N_steps, alpha=alpha_random, D = random_D_sub)
+		#theory slope is used to show how much the particle "deviates" from the standard Brownian model (gaussian random walk).
+		visualize_analysis(fbm_track, f"fBm (Sub-diffusive, alpha={alpha_random:.2f}, D={random_D_sub:.2f})", theory_slope=alpha_random)
+		
+		print("\n--- 2. Generating Lévy Flight ---")
+
+		# Randomize the scale and mu for Lévy tracks, 1<mu<3 the range is given in Nurzaman et. al
+		#bridge the gap between the camera's minimum detection limit (localization precision) and the physical boundaries of a cell, Range: 0.01 to 0.5 micrometers
+		random_mu, random_min_step = get_random_levy_params()
+
+		levy_track = generate_levy_track(N=N_steps, mu=random_mu, min_step=random_min_step)
+		#theory slope is used to show how much the particle "deviates" from the standard Brownian model.
+		visualize_analysis(levy_track, f"Lévy Flight (Super-diffusive, mu={random_mu:.2f}, min step= {random_min_step:.2f})", theory_slope=3-random_mu)
 	
-	print("\n--- 2. Generating Lévy Flight ---")
-	# Randomize the scale and mu for Lévy tracks
-	random_mu = np.random.uniform(1.1, 2.5) # 1<mu<3 the range is given in Nurzaman et. al
-	#bridge the gap between the camera's minimum detection limit (localization precision) and the physical boundaries of a cell
-	random_min_step = np.random.uniform(0.01, 0.5) # Range: 0.01 to 0.5 micrometers
-	levy_track = generate_levy_track(N=500, mu=random_mu, min_step=random_min_step)
-
-	#theory slope is used to show how much the particle "deviates" from the standard Brownian model.
-	visualize_analysis(levy_track, f"Lévy Flight (Super-diffusive, mu={random_mu:.2f}, min step= {random_min_step:.2f})", theory_slope=3-random_mu)
+	num_samples = 20
+	data_generation_to_be_saved(N_steps, num_samples)
+	print("\nAll tasks completed successfully!")
+	
 
 if __name__ == "__main__":
 	main()

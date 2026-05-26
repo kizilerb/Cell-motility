@@ -131,7 +131,7 @@ def generate_multiple_trajectories_confined(num_samples, N_steps, dt):
         
         single_track = generate_confined_motion(N_steps, D_val, R_val, dt=dt)
         all_trajectories.append(single_track)
-        print(f"Generating data number {i}")
+        print(f"Generating data number {i + 1}")
         
     final_dataset = np.array(all_trajectories)
     print(f"Successfully generated dataset with shape: {final_dataset.shape}")
