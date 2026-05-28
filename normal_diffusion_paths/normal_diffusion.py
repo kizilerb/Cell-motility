@@ -7,8 +7,9 @@ def get_random_D():
     Returns a randomized Diffusion Coefficient (D) within a biologically realistic range.
     This ensures data diversity (variance) for the LSTM model.
     """
-    # Change 5.0 and 15.0 scale to match the exact scale that is needed 
-    return np.random.uniform(5.0, 15.0)
+    # Change 0.1 and 50.0 scale to match the exact scale that is needed
+    # Scale is defined by using references and also high max due to prevent AI training shortcut
+    return np.random.uniform(0.1, 50.0)
 
 def calculate_step_length(D, dt):
     sigma = np.sqrt(2 * D * dt) #Small steps are very likely, huge steps are very unlikely. Specific to normal diffusion 
@@ -31,6 +32,11 @@ def get_direction(cur_x, cur_y, u):
 
 def run_simulation(steps, D, time_step):
     print("Processing simulation for f{steps} steps...")
+
+    # Simulates cells scattered across a standard microscope field of view
+    start_x = np.random.uniform(0, 100.0)
+    start_y = np.random.uniform(0, 100.0)
+
     #list initialisation
     x_positions = [0.0]
     y_positions = [0.0]
@@ -46,7 +52,21 @@ def run_simulation(steps, D, time_step):
         y_positions.append(y)
     print(f"Total steps saved: {len(x_positions)}")
     print(f"Final location: {x_positions[-1]}, {y_positions[-1]}")
-    return (x_positions, y_positions)
+
+
+    # Pick a random microscope tracking error scale (10nm to 100nm)
+    noise_sigma = np.random.uniform(0.01, 0.1) 
+    
+    # Generate random noise for all steps at once
+    x_noise = np.random.normal(0, noise_sigma, size=len(x_positions))
+    y_noise = np.random.normal(0, noise_sigma, size=len(y_positions))
+    
+    # Add noise directly to the positions and convert them back to native Python lists
+    noisy_x_positions = (np.array(x_positions) + x_noise).tolist()
+    noisy_y_positions = (np.array(y_positions) + y_noise).tolist()
+    
+    # Return the exact tuple format your other scripts expect!
+    return (noisy_x_positions, noisy_y_positions)
 
 
 def calculate_msd(x_pos, y_pos, time_step):
