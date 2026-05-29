@@ -4,14 +4,14 @@ import matplotlib.pyplot as plt
 
 
 def get_random_fbm_params():
-    random_D_sub = np.random.uniform(0.1, 9.0)
-    alpha_random = np.random.uniform(0.1, 0.9)
+    random_D_sub = np.random.uniform(0.1, 9.0) # Variance in crowded environment scaling
+    alpha_random = np.random.uniform(0.1, 0.9) # Kimmel et al. (2021): α<1.0
     return random_D_sub, alpha_random
 
 
 def get_random_levy_params():
-    random_mu = np.random.uniform(1.1, 2.5)
-    random_min_step = np.random.uniform(0.01, 0.5)
+    random_mu = np.random.uniform(1.1, 2.5) # Nurzaman et al. (2011) : 1<μ<3
+    random_min_step = np.random.uniform(0.01, 0.5) # Resolution tracking/localization precision limit
     return random_mu, random_min_step
 
 
@@ -171,7 +171,7 @@ def data_generation_to_be_saved(N_steps, num_samples):
 def main():
 
 	N_steps = 1001
-	SHOW_PLOT = False # Toggle this to True if you want to see the plots
+	SHOW_PLOT = True # Toggle this to True if you want to see the plots
     
 	if SHOW_PLOT:
 		print("--- 1. Generating Anomalous Diffusion (fBm) ---")
