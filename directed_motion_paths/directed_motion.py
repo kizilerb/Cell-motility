@@ -48,7 +48,7 @@ def generate_directed_motion_hybrid(N, v, D, dt=1.0, omega=0.02):
     noisy_x = final_x + x_noise
     noisy_y = final_y + y_noise
     
-    return noisy_x.tolist(), noisy_y.tolist()
+    return np.column_stack((noisy_x, noisy_y))
 
 
 def calculate_msd(trajectory, time_step=1.0):
