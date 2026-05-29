@@ -6,15 +6,17 @@ def get_random_confined_params():
     """
     Returns randomized D (Diffusion Coefficient) and R (Boundary Radius).
     Ensures data diversity for the LSTM model.
+    - D is interpreted as µm²/min (Typical slow diffusion in dense extracellular matrix)
+    - R represents the confinement limit of the cell's center of mass (1 to 5 µm wiggle room)
     """
     D_val = np.random.uniform(0.01, 1.0) #Granik et. al and Wagner et. al scales
     R_val = np.random.uniform(1.0, 5.0) # 30 FPS, 50-150 frames for a decisive confinement pattern, radius (µm)
     return D_val, R_val
 
 
-def generate_confined_motion(N, D, R_limit, dt=1.0):
+def generate_confined_motion(N, D, R_limit, dt=600.0):
     #dt      : Time interval between recorded frames
-
+    D = D / 60.0  # Convert µm²/min to µm²/s
     # Wagner Logic: Discretize dt into 100 sub-steps to handle boundary collisions
     n_substeps = 100 
     dt_sub = dt / n_substeps
@@ -54,6 +56,7 @@ def generate_confined_motion(N, D, R_limit, dt=1.0):
         y_obs[i] = curr_y
         
     return np.column_stack((x_obs, y_obs))
+
 
 def calculate_msd(trajectory, time_step=1.0):
     # Calculate Mean Squared Displacement using the shifted array method.
@@ -152,14 +155,14 @@ def data_generation_to_be_saved(N_steps, dt, num_samples):
 
 def main():
 
-    N_frames = 1001 # number of coordinates
-    time_step = 1/30 # 30 FPS
+    N_frames = 144            # 24-hour observation window (Fixed sequence length)
+    time_step = 10.0 * 60.0   # 10 minutes = 600 seconds (Temporal resolution)
 
     # Circular Boundary radius in µm
     # Diffusion coefficient (µm²/s)
     D_val, R_val = get_random_confined_params()
 
-    SHOW_PLOT = False
+    SHOW_PLOT = True
     if SHOW_PLOT:
         if(0):
             # These values are used to get the graph line closer to the plateau
@@ -172,6 +175,7 @@ def main():
         # Plateu : The physical limit where the cell can no longer move further away.
         visualize_analysis(confined_track, f"Confined Motion (D={D_val:.2f}, R={R_val:.1f}μm)", theory_slope=0.05, dt=time_step)
 
+    return(0)
     num_samples = 1000 
     data_generation_to_be_saved(N_frames, time_step, num_samples)
 
