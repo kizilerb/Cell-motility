@@ -7,11 +7,16 @@ def get_random_D():
     Returns a randomized Diffusion Coefficient (D) within a biologically realistic range.
     This ensures data diversity (variance) for the LSTM model.
     """
-    # Change 0.1 and 50.0 scale to match the exact scale that is needed
+    # Returns a randomized Diffusion Coefficient (D) between 0.1 and 50.0.
+    # In the context of Whole Cell Motility, this range represents µm²/hour.
     # Scale is defined by using references and also high max due to prevent AI training shortcut
     return np.random.uniform(0.1, 50.0)
 
 def calculate_step_length(D, dt):
+    # D scale is 0.1 - 50.0 (Unit: µm²/hour )
+    # D value is converted into µm²/sec for the formula to work correctly
+    D_sec = D / 3600.0  # 1 saat = 3600 saniye
+
     sigma = np.sqrt(2 * D * dt) #Small steps are very likely, huge steps are very unlikely. Specific to normal diffusion 
     #2 is used instead of 4 (which is showed in the paper) to make the sigma suitable for
     #rayleigh distribution that uses 2sigma for calculation)
@@ -187,8 +192,8 @@ def data_generation_to_be_saved(N,time_step,num_samples):
     print("Dataset saved and ready for LSTM!")
 
 def main():
-    N = 1000
-    time_step = 1/30 # 30 frames per second (FPS)
+    N = 144                  # 24-hour observation window (optimized sequence length for LSTM)
+    time_step = 10 * 60      # 10 minutes = 600 seconds (temporal resolution / time interval between frames)
     D = get_random_D()# speed (micrometers^2 / second) will be changed into real cell values
     #also the range of the real cell values can be given and randomly selected for each run to create more accurate data
 
@@ -196,7 +201,7 @@ def main():
     msd_related_visualisation(N,time_step,D) 
 
     num_samples = 1000 # Generate 1000 separate trajectories!
-    data_generation_to_be_saved(N,time_step,num_samples)
+    #data_generation_to_be_saved(N,time_step,num_samples)
 
     
    
