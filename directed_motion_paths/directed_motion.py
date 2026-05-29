@@ -5,16 +5,22 @@ def get_random_directed_params():
     """
     Returns randomized V (Velocity), D (Diffusion Coefficient), and omega (Angular Velocity).
     This ensures data diversity (variance) for the LSTM model, preventing overfitting.
+    For Whole Cell Motility, these values are interpreted as 'per minute' metrics.
     """
-    V_val = np.random.uniform(0.01, 0.5)    # 0.6 to 30.0 µm/min (Mesenchymal to Amoeboid)
-    D_val = np.random.uniform(0.01, 0.2)    # Unifying Davey (low-noise) and Godoy (high-noise)
-    omega_val = np.random.uniform(0.01, 0.1) # 1/P is persistence time which P is between 10 to 100 msecs according to Gorelik 
+    V_val = np.random.uniform(0.01, 0.5)    # Interpreted as µm/min (typical cell crawling speed)
+    D_val = np.random.uniform(0.01, 0.2)    # Interpreted as µm²/min (protrusive noise/wobble)
+    omega_val = np.random.uniform(0.001, 0.01) # 1/P is persistence time which P is between 10 to 100 msecs according to Gorelik 
+    # Interpreted as rad/min (persistence/turning rate)
     return V_val, D_val, omega_val
 
 
-def generate_directed_motion_hybrid(N, v, D, dt=1.0, omega=0.02):
+def generate_directed_motion_hybrid(N, v, D, dt=600.0, omega=0.02):
     #D: Diffusion coefficient for noise
     #omega: Angular velocity (set small for persistent cell crawling), maybe randomize it btw 0 - 0.05
+
+    v = v / 60.0          # Convert velocity to µm/s
+    D = D / 60.0          # Convert diffusion noise to µm²/s
+    omega = omega / 60.0  # Convert angular velocity to rad/s
 
     # ------------ 1. Pure Active Component (Wagner Logic) -------------
     active_x = np.zeros(N)
@@ -144,8 +150,8 @@ def data_generation_to_be_saved(N_steps, dt, num_samples):
 
 def main():
     # Parameters following biological scale (0.01 to 0.5 μm range logic)
-    N_steps = 1001
-    time_step = 1/30 # 30 FPS
+    N_steps = 144             # 24-hour observation window (Fixed sequence length)
+    time_step = 10.0 * 60.0   # 10 minutes = 600 seconds (Temporal resolution)
 
     # V_val = Velocity in μm/s active transport range is used for now - chemotactic or haptotactic drive
     # D_val = Small diffusion noise - Protrusive Noise
@@ -157,8 +163,8 @@ def main():
         print("--- PART 1: Visualizing a single trajectory ---")
         directed_track = generate_directed_motion_hybrid(N_steps, V_val, D_val,time_step, omega=omega_random)
         
-        # Calculate Wagner's Ratio R -> DM equation 11th in simulations part
-        T = N_steps * 1.0 # Total duration
+        # Calculate Wagner's Ratio R -> DM equation 11th in simulations part, needs exact physical time
+        T = N_steps * time_step # Total duration
         R_ratio = (V_val**2 * T) / (4 * D_val)
 
         # Visualize: Theory slope for Directed Motion is always 2.0
