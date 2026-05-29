@@ -7,8 +7,8 @@ def get_random_confined_params():
     Returns randomized D (Diffusion Coefficient) and R (Boundary Radius).
     Ensures data diversity for the LSTM model.
     """
-    D_val = np.random.uniform(0.05, 0.2)
-    R_val = np.random.uniform(5.0, 15.0)
+    D_val = np.random.uniform(0.01, 1.0) #Granik et. al and Wagner et. al scales
+    R_val = np.random.uniform(1.0, 5.0) # 30 FPS, 50-150 frames for a decisive confinement pattern, radius (µm)
     return D_val, R_val
 
 
