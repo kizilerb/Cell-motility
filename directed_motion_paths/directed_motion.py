@@ -6,9 +6,9 @@ def get_random_directed_params():
     Returns randomized V (Velocity), D (Diffusion Coefficient), and omega (Angular Velocity).
     This ensures data diversity (variance) for the LSTM model, preventing overfitting.
     """
-    V_val = np.random.uniform(0.1, 0.5)
-    D_val = np.random.uniform(0.01, 0.05)
-    omega_val = np.random.uniform(0, 0.05)
+    V_val = np.random.uniform(0.01, 0.5)    # 0.6 to 30.0 µm/min (Mesenchymal to Amoeboid)
+    D_val = np.random.uniform(0.01, 0.2)    # Unifying Davey (low-noise) and Godoy (high-noise)
+    omega_val = np.random.uniform(0.01, 0.1) # 1/P is persistence time which P is between 10 to 100 msecs according to Gorelik 
     return V_val, D_val, omega_val
 
 
@@ -36,8 +36,19 @@ def generate_directed_motion_hybrid(N, v, D, dt=1.0, omega=0.02):
     # ------ 3. Pairwise Summation ---------------
     final_x = active_x + nd_x # Sum of active and normal motions as Wagner proposed
     final_y = active_y + nd_y
+
+    # Pick a random microscope tracking error scale (10nm to 100nm)
+    noise_sigma = np.random.uniform(0.01, 0.1)
+
+    # Generate random measurement noise for all steps at once
+    x_noise = np.random.normal(0, noise_sigma, size=N)
+    y_noise = np.random.normal(0, noise_sigma, size=N)
+
+    # Add noise directly to the physical positions
+    noisy_x = final_x + x_noise
+    noisy_y = final_y + y_noise
     
-    return np.column_stack((final_x, final_y))
+    return noisy_x.tolist(), noisy_y.tolist()
 
 
 def calculate_msd(trajectory, time_step=1.0):
@@ -153,9 +164,10 @@ def main():
         # Visualize: Theory slope for Directed Motion is always 2.0
         visualize_analysis(directed_track, f"Hybrid Wagner (R={R_ratio:.2f})", theory_slope=2.0, time_step=time_step)
 
-    # Data set generation
-    num_samples = 5
-    data_generation_to_be_saved(N_steps, time_step, num_samples)
+    if (0):
+        # Data set generation
+        num_samples = 5
+        data_generation_to_be_saved(N_steps, time_step, num_samples)
 
     print("\nAll tasks completed successfully!")
     return 0
