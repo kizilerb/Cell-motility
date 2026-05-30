@@ -10,13 +10,13 @@ def get_random_confined_params():
     - R represents the confinement limit of the cell's center of mass (1 to 5 µm wiggle room)
     """
     D_val = np.random.uniform(0.1, 50.0) # Diffusion Coefficient for whole cells (µm²/hour)
-    R_val = np.random.uniform(5.0, 25.0) # Confinement Radius suitable for a 10-20 µm cell (µm)
+    R_val = np.random.uniform(3.0, 10.0) # Confinement Radius suitable for a 10-20 µm cell (µm)
     return D_val, R_val
 
 
 def generate_confined_motion(N, D, R_limit, dt=600.0):
     #dt      : Time interval between recorded frames
-    D = D / 60.0  # Convert µm²/min to µm²/s
+    D = D / 3600.0  # Convert µm²/h to µm²/s
     # Wagner Logic: Discretize dt into 100 sub-steps to handle boundary collisions
     n_substeps = 100 
     dt_sub = dt / n_substeps
@@ -61,7 +61,10 @@ def generate_confined_motion(N, D, R_limit, dt=600.0):
     # Generate and add random measurement noise directly to the physical positions
     noisy_x = x_obs + np.random.normal(0, noise_sigma, N)
     noisy_y = y_obs + np.random.normal(0, noise_sigma, N)
-        
+
+    noisy_x = np.insert(noisy_x, 0, 0.0)
+    noisy_y = np.insert(noisy_y, 0, 0.0)
+
     return np.column_stack((noisy_x, noisy_y))
 
 
@@ -169,7 +172,7 @@ def main():
     # Diffusion coefficient (µm²/s)
     D_val, R_val = get_random_confined_params()
 
-    SHOW_PLOT = True
+    SHOW_PLOT = False
     if SHOW_PLOT:
         if(0):
             # These values are used to get the graph line closer to the plateau
@@ -182,8 +185,7 @@ def main():
         # Plateu : The physical limit where the cell can no longer move further away.
         visualize_analysis(confined_track, f"Confined Motion (D={D_val:.2f}, R={R_val:.1f}μm)", theory_slope=0.05, dt=time_step)
 
-    return(0)
-    num_samples = 1000 
+    num_samples = 2500 
     data_generation_to_be_saved(N_frames, time_step, num_samples)
 
     print("\nAll tasks completed successfully!")

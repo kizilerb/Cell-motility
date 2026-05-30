@@ -52,9 +52,7 @@ def run_simulation(steps, D, time_step):
         #the coordinates of the latest steps are added to the lists
         x_positions.append(x) 
         y_positions.append(y)
-    print(f"Total steps saved: {len(x_positions)}")
-    print(f"Initial location: {x_positions[0]}, {y_positions[0]}")
-    print(f"Final location: {x_positions[-1]}, {y_positions[-1]}")
+
 
 
     # Pick a random microscope tracking error scale (10nm to 100nm)
@@ -68,7 +66,13 @@ def run_simulation(steps, D, time_step):
     noisy_x_positions = (np.array(x_positions) + x_noise).tolist()
     noisy_y_positions = (np.array(y_positions) + y_noise).tolist()
     
+    noisy_x_positions[0] = 0.0
+    noisy_y_positions[0] = 0.0
+
     # Return the exact tuple format your other scripts expect!
+    print(f"Total steps saved: {len(noisy_x_positions)}")
+    print(f"Initial location: {noisy_x_positions[0]}, {noisy_y_positions[0]}")
+    print(f"Final location: {noisy_x_positions[-1]}, {noisy_y_positions[-1]}")
     return (noisy_x_positions, noisy_y_positions)
 
 
@@ -198,8 +202,8 @@ def main():
     #This is aimed to see and generate one trajectory and its MSD plot, if you don't want that please make it a comment line.
     msd_related_visualisation(N,time_step,D) 
 
-    num_samples = 1000 # Generate 1000 separate trajectories!
-    #data_generation_to_be_saved(N,time_step,num_samples)
+    num_samples = 2500 # Generate 1000 separate trajectories!
+    data_generation_to_be_saved(N,time_step,num_samples)
 
     
    

@@ -53,7 +53,10 @@ def generate_directed_motion_hybrid(N, v, D, dt=600.0, omega=0.02):
     # Add noise directly to the physical positions
     noisy_x = final_x + x_noise
     noisy_y = final_y + y_noise
-    
+
+    noisy_x = np.insert(noisy_x, 0, 0.0)
+    noisy_y = np.insert(noisy_y, 0, 0.0)
+    print(f"initial starting points are: x = {noisy_x[0]}, y = {noisy_y[0]}")
     return np.column_stack((noisy_x, noisy_y))
 
 
@@ -158,7 +161,7 @@ def main():
     V_val, D_val, omega_random = get_random_directed_params()
 
     # if the visualisation and getting one track is not needed just leave if() be 0
-    if (1):
+    if (0):
         # Generate one directed track
         print("--- PART 1: Visualizing a single trajectory ---")
         directed_track = generate_directed_motion_hybrid(N_steps, V_val, D_val,time_step, omega=omega_random)
@@ -170,9 +173,9 @@ def main():
         # Visualize: Theory slope for Directed Motion is always 2.0
         visualize_analysis(directed_track, f"Hybrid Wagner (R={R_ratio:.2f})", theory_slope=2.0, time_step=time_step)
 
-    if (0):
+    if (1):
         # Data set generation
-        num_samples = 5
+        num_samples = 2500
         data_generation_to_be_saved(N_steps, time_step, num_samples)
 
     print("\nAll tasks completed successfully!")
