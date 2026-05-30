@@ -4,14 +4,14 @@ import matplotlib.pyplot as plt
 
 
 def get_random_fbm_params():
-    random_D_sub = np.random.uniform(0.1, 9.0) # Variance in crowded environment scaling
-    alpha_random = np.random.uniform(0.1, 0.9) # Kimmel et al. (2021): α<1.0
+    random_D_sub = np.random.uniform(0.1, 9.0) # Variance in crowded environment scaling, µm²/hour (Typical slow matrix diffusion)
+    alpha_random = np.random.uniform(0.1, 0.9) # Kimmel et al. (2021): α<1.0 
     return random_D_sub, alpha_random
 
 
 def get_random_levy_params():
     random_mu = np.random.uniform(1.1, 2.5) # Nurzaman et al. (2011) : 1<μ<3
-    random_min_step = np.random.uniform(0.01, 0.5) # Resolution tracking/localization precision limit
+    random_min_step = np.random.uniform(0.01, 0.5) # Resolution tracking/localization precision limit , base step velocity (µm/min)
     return random_mu, random_min_step
 
 
@@ -30,9 +30,14 @@ def generate_fbm_track(N=2000, alpha=0.5, D=0.5):
 	scale = np.sqrt(2 * D) * 5 # # The displacements for x- and y-direction are generated independently and scaled so that:
 	# MSD is <r_1^2> = 4 * D * Delta_t, for each dimension 2*D, 5 is to make numbers larger to see the difference since
 	#it doesn't matter during the calcultion of MSD (it can be deleted)
+	track = np.column_stack((x, y)) * scale
+    
+    # Pick a random microscope tracking error scale (10nm to 100nm)
+	noise_sigma = np.random.uniform(0.01, 0.1)
+	noise = np.random.normal(0, noise_sigma, size=track.shape)
 
 	#scale -> transforms the raw mathematical output into values that represent actual distances (like μm)
-	return np.column_stack((x, y)) * scale
+	return (track + noise)
 
 
 def generate_levy_track(N=2000, mu=2.0, min_step=0.5):
@@ -52,7 +57,13 @@ def generate_levy_track(N=2000, mu=2.0, min_step=0.5):
 	
 	track_x = np.cumsum(steps_x)
 	track_y = np.cumsum(steps_y)
-	return np.column_stack((track_x, track_y))
+
+	track = np.column_stack((track_x, track_y))
+    
+	# Pick a random microscope tracking error scale (10nm to 100nm)
+	noise_sigma = np.random.uniform(0.01, 0.1)
+	noise = np.random.normal(0, noise_sigma, size=track.shape)
+	return (track + noise)
 
 
 def calculate_msd(track, time_step=1.0):
@@ -195,7 +206,7 @@ def main():
 		visualize_analysis(levy_track, f"Lévy Flight (Super-diffusive, mu={random_mu:.2f}, min step= {random_min_step:.2f})", theory_slope=3-random_mu)
 	
 	num_samples = 20
-	data_generation_to_be_saved(N_steps, num_samples)
+	#data_generation_to_be_saved(N_steps, num_samples)
 	print("\nAll tasks completed successfully!")
 	
 

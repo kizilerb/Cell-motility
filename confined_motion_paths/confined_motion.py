@@ -9,8 +9,8 @@ def get_random_confined_params():
     - D is interpreted as µm²/min (Typical slow diffusion in dense extracellular matrix)
     - R represents the confinement limit of the cell's center of mass (1 to 5 µm wiggle room)
     """
-    D_val = np.random.uniform(0.01, 1.0) #Granik et. al and Wagner et. al scales
-    R_val = np.random.uniform(1.0, 5.0) # 30 FPS, 50-150 frames for a decisive confinement pattern, radius (µm)
+    D_val = np.random.uniform(0.1, 50.0) # Diffusion Coefficient for whole cells (µm²/hour)
+    R_val = np.random.uniform(5.0, 25.0) # Confinement Radius suitable for a 10-20 µm cell (µm)
     return D_val, R_val
 
 
@@ -54,8 +54,15 @@ def generate_confined_motion(N, D, R_limit, dt=600.0):
         # Record the final position after 100 sub-steps for the dataset
         x_obs[i] = curr_x
         y_obs[i] = curr_y
+    
+    # Pick a random microscope tracking error scale (10nm to 100nm)
+    noise_sigma = np.random.uniform(0.01, 0.1)
+
+    # Generate and add random measurement noise directly to the physical positions
+    noisy_x = x_obs + np.random.normal(0, noise_sigma, N)
+    noisy_y = y_obs + np.random.normal(0, noise_sigma, N)
         
-    return np.column_stack((x_obs, y_obs))
+    return np.column_stack((noisy_x, noisy_y))
 
 
 def calculate_msd(trajectory, time_step=1.0):

@@ -15,7 +15,7 @@ def get_random_D():
 def calculate_step_length(D, dt):
     # D scale is 0.1 - 50.0 (Unit: µm²/hour )
     # D value is converted into µm²/sec for the formula to work correctly
-    D_sec = D / 3600.0  # 1 saat = 3600 saniye
+    D = D / 3600.0  # 1 saat = 3600 saniye
 
     sigma = np.sqrt(2 * D * dt) #Small steps are very likely, huge steps are very unlikely. Specific to normal diffusion 
     #2 is used instead of 4 (which is showed in the paper) to make the sigma suitable for
@@ -38,9 +38,6 @@ def get_direction(cur_x, cur_y, u):
 def run_simulation(steps, D, time_step):
     print("Processing simulation for f{steps} steps...")
 
-    # Simulates cells scattered across a standard microscope field of view
-    start_x = np.random.uniform(0, 100.0)
-    start_y = np.random.uniform(0, 100.0)
 
     #list initialisation
     x_positions = [0.0]
@@ -56,6 +53,7 @@ def run_simulation(steps, D, time_step):
         x_positions.append(x) 
         y_positions.append(y)
     print(f"Total steps saved: {len(x_positions)}")
+    print(f"Initial location: {x_positions[0]}, {y_positions[0]}")
     print(f"Final location: {x_positions[-1]}, {y_positions[-1]}")
 
 
