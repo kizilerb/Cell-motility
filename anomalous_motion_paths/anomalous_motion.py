@@ -16,11 +16,11 @@ def get_random_levy_params():
 
 
 def generate_fbm_track(N=2000, alpha=0.5, D=0.5):
-	#Generates a sub-diffusive track using Fractional Brownian Motion (Wagner's Anomalous).
-	#alpha < 1.0 (Sub-diffusive) ->  It determines the linearity of the motion. 
+	# Generates a sub-diffusive track using Fractional Brownian Motion (Wagner's Anomalous).
+	# alpha < 1.0 (Sub-diffusive) ->  It determines the linearity of the motion. 
 	hurst = alpha / 2.0 # 2H = alpha , due to FBM function 
 	# Generate X and Y(coordinates), function generates a path starting at time 0 -> N-1
-	#n->number of increments, starts from zero, length -> total physical time (T) the simulation runs for (1s for each)
+	# n->number of increments, starts from zero, length -> total physical time (T) the simulation runs for (1s for each)
 	f_gen = FBM(n=N-1, hurst=hurst, length=N, method='daviesharte') #initialisation/starter
 	#Davies-Harte produces mathematically exact Fractional Brownian Motion by Fast Fourier Transform which is faster
 	x = f_gen.fbm()#implementation
@@ -29,27 +29,38 @@ def generate_fbm_track(N=2000, alpha=0.5, D=0.5):
 	# Scale to match diffusion coefficient roughly
 	scale = np.sqrt(2 * D) * 5 # # The displacements for x- and y-direction are generated independently and scaled so that:
 	# MSD is <r_1^2> = 4 * D * Delta_t, for each dimension 2*D, 5 is to make numbers larger to see the difference since
-	#it doesn't matter during the calcultion of MSD (it can be deleted)
+	# it doesn't matter during the calcultion of MSD (it can be deleted)
 	track = np.column_stack((x, y)) * scale
+	# scale -> transforms the raw mathematical output into values that represent actual distances (like μm)
     
-    # Pick a random microscope tracking error scale (10nm to 100nm)
+	# Pick a random microscope tracking error scale (10nm to 100nm)
 	noise_sigma = np.random.uniform(0.01, 0.1)
 	noise = np.random.normal(0, noise_sigma, size=track.shape)
 
-	#scale -> transforms the raw mathematical output into values that represent actual distances (like μm)
-	return (track + noise)
+	track = track + noise
+	track = np.insert(track, 0, [0.0, 0.0], axis=0)
+	print(f"initial x and y: {track[0,0]}, {track[0,1]} and shape: {track.shape}")
+
+	return (track)
 
 
 def generate_levy_track(N=2000, mu=2.0, min_step=0.5):
-	#Generates a super-diffusive track using Lévy Flights.
-	#1 < mu <= 3 (mu=2 is optimal search since it is median)
+	# Generates a super-diffusive track using Lévy Flights.
+	# 1 < mu <= 3 (mu=2 is optimal search since it is median)
 
 	# Inverse transform sampling for Pareto distribution P(l) ~ l^-mu
 	u = np.random.uniform(0, 1, size=N) #Small steps are more likely and higher numbers are 1% likely
 	# Due to implementation of the probability integration is applied
-	#min_step represents the physical scale of the particle's smallest possible movement or the "localization precision" limit of the microscope.
+	# min_step represents the physical scale of the particle's smallest possible movement or the "localization precision" limit of the microscope.
 	step_lengths = min_step * (u ** (-1 / (mu - 1))) #l=u^(−1/(μ−1))
 	
+	MAX_BIOLOGICAL_JUMP = 100.0  # Maximum biological speed limit (µm)
+	step_lengths = np.clip(step_lengths, a_min=min_step, a_max=MAX_BIOLOGICAL_JUMP)
+	# Cap maximum jump at 100 µm per 10-minute frame (~0.16 µm/sec). 
+	# This simulates the physical upper speed limit of a generalized motile mammalian 
+	# cell (e.g., a searching macrophage), preventing mathematically infinite teleportation 
+	# while preserving the characteristic "search-and-burst" dynamics of a Lévy flight.
+
 	angles = np.random.uniform(0, 2*np.pi, size=N)
 	
 	steps_x = step_lengths * np.cos(angles)
@@ -59,11 +70,15 @@ def generate_levy_track(N=2000, mu=2.0, min_step=0.5):
 	track_y = np.cumsum(steps_y)
 
 	track = np.column_stack((track_x, track_y))
-    
 	# Pick a random microscope tracking error scale (10nm to 100nm)
 	noise_sigma = np.random.uniform(0.01, 0.1)
 	noise = np.random.normal(0, noise_sigma, size=track.shape)
-	return (track + noise)
+
+	track = track + noise
+	track = np.insert(track, 0, [0.0, 0.0], axis=0)
+
+	print(f"initial x and y: {track[0,0]}, {track[0,1]} and shape: {track.shape}")
+	return (track)
 
 
 def calculate_msd(track, time_step=1.0):
@@ -91,14 +106,14 @@ def calculate_msd(track, time_step=1.0):
 
 
 def visualize_analysis(track, title, theory_slope):
-	#Calculates MSD and plots both Trajectory and MSD Graph in one row.
+	# Calculates MSD and plots both Trajectory and MSD Graph in one row.
 	lags, msd = calculate_msd(track)
 	
 	fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
 	
 	# --- Plot 1: Trajectory ----------
 	ax1.plot(track[:, 0], track[:, 1], alpha=0.7, lw=1)
-	#Mark the points of the cell location for the beginning(green) and end(red)
+	# Mark the points of the cell location for the beginning(green) and end(red)
 	ax1.scatter(track[0, 0], track[0, 1], c='green', label='Start')
 	ax1.scatter(track[-1, 0], track[-1, 1], c='red', marker='x', label='End')
 	ax1.set_title(f"Trajectory: {title}")
@@ -181,8 +196,8 @@ def data_generation_to_be_saved(N_steps, num_samples):
 
 def main():
 
-	N_steps = 1001
-	SHOW_PLOT = True # Toggle this to True if you want to see the plots
+	N_steps = 144
+	SHOW_PLOT = False # Toggle this to True if you want to see the plots
     
 	if SHOW_PLOT:
 		print("--- 1. Generating Anomalous Diffusion (fBm) ---")
@@ -198,15 +213,15 @@ def main():
 		print("\n--- 2. Generating Lévy Flight ---")
 
 		# Randomize the scale and mu for Lévy tracks, 1<mu<3 the range is given in Nurzaman et. al
-		#bridge the gap between the camera's minimum detection limit (localization precision) and the physical boundaries of a cell, Range: 0.01 to 0.5 micrometers
+		# bridge the gap between the camera's minimum detection limit (localization precision) and the physical boundaries of a cell, Range: 0.01 to 0.5 micrometers
 		random_mu, random_min_step = get_random_levy_params()
 
 		levy_track = generate_levy_track(N=N_steps, mu=random_mu, min_step=random_min_step)
-		#theory slope is used to show how much the particle "deviates" from the standard Brownian model.
+		# theory slope is used to show how much the particle "deviates" from the standard Brownian model.
 		visualize_analysis(levy_track, f"Lévy Flight (Super-diffusive, mu={random_mu:.2f}, min step= {random_min_step:.2f})", theory_slope=3-random_mu)
 	
-	num_samples = 20
-	#data_generation_to_be_saved(N_steps, num_samples)
+	num_samples = 1250
+	data_generation_to_be_saved(N_steps, num_samples)
 	print("\nAll tasks completed successfully!")
 	
 
