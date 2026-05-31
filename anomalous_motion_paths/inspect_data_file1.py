@@ -15,8 +15,8 @@ Levy_or_FBM = data['sub_classes']
 # 4. Check their SHAPES (This is the most important part for your LSTM!)
 print("\n2. Shape of X (Trajectories):", X_features.shape)
 print("   -> Format is: (samples, timesteps, features[x,y])")
-print("3. Shape of y (Labels):", y_labels.shape)
-print("4. Shape of y (Labels):", Levy_or_FBM.shape)
+print("3. Shape of y (Labels):", y_labels.shape, ":", y_labels[0])
+print("4. Shape of y (Labels):", Levy_or_FBM.shape, ":", y_labels[0])
 print(f"FBM sub-label is {Levy_or_FBM[0]}")
 print(f"Levy sub-label is {Levy_or_FBM[int(Levy_or_FBM.shape[0]/2) + 1]}")
 
