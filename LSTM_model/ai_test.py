@@ -25,16 +25,24 @@ model.load_state_dict(torch.load('./trajectory_lstm_weights_92percent.pth', map_
 model.eval() # Turn on evaluation mode
 
 # 3. LOAD EXACTLY ONE TRAJECTORY
-file_path = '../normal_diffusion_paths/normal_diffusion_dataset1.npz'
+file_path = '../anomalous_motion_paths/anomalous_diffusion_dataset1.npz'
 test_file = np.load(file_path)
-sample_array = test_file['X'][0].reshape(1, 145, 2) # Reshape for 1 batch
+selected_array = test_file['X'][:] # Change if you want to go lower than the size
+sample_array = selected_array
 test_file.close()
 
 # 4. MAKE PREDICTION
 tensor_data = torch.tensor(sample_array, dtype=torch.float32).to(device)
 with torch.no_grad():
     prediction = model(tensor_data)
-    _, selected_class = torch.max(prediction, 1)
+    _, selected_classes = torch.max(prediction, 1)
 
 classes = ['Normal', 'Directed', 'Confined', 'Anomalous']
-print(f"👉 AI PREDICTION: {classes[selected_class.item()]}")
+print(f"\n🤔 Asking the model... And here are the answers:")
+
+# .cpu() ensures it works even if the tensor is on the GPU (MPS)
+# .numpy() converts the tensor into a standard array we can loop over
+results = selected_classes.cpu().numpy()
+
+for i, class_idx in enumerate(results):
+    print(f"👉 Trajectory {i+1}: {classes[class_idx]}")
