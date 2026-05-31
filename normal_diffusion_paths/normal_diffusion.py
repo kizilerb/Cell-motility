@@ -188,7 +188,7 @@ def data_generation_to_be_saved(N,time_step,num_samples):
     labels = np.zeros(num_samples) 
     
     # Saving it
-    np.savez_compressed('./normal_diffusion_dataset1.npz', X=dataset_array, y=labels)
+    np.savez_compressed('../Data_Sets/normal_diffusion_dataset.npz', X=dataset_array, y=labels)
     """Capital X (Matrix): Represents all the Input Features, the entire 3D array of movements.
     Lowercase y (Vector): Represents the Output / Labels / Targets, the 0 for normal diffusion."""
     print("Dataset saved and ready for LSTM!")
@@ -202,7 +202,7 @@ def main():
     #This is aimed to see and generate one trajectory and its MSD plot, if you don't want that please make it a comment line.
     msd_related_visualisation(N,time_step,D) 
 
-    num_samples = 5 # Generate 1000 separate trajectories!
+    num_samples = 40 # Generate 1000 separate trajectories!
     data_generation_to_be_saved(N,time_step,num_samples)
 
     

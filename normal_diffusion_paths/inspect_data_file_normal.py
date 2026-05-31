@@ -1,7 +1,7 @@
 import numpy as np
 
 # 1. Load the file
-file_path = 'normal_diffusion_dataset.npz'
+file_path = 'normal_diffusion_dataset1.npz'
 data = np.load(file_path)
 
 # 2. How "keys" (variable names) are saved inside the archive

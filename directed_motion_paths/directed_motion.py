@@ -147,7 +147,7 @@ def data_generation_to_be_saved(N_steps, dt, num_samples):
     labels = np.ones(num_samples) 
     
     # Saving it using X and y notation
-    np.savez_compressed('./directed_motion_dataset.npz', X=dataset_array, y=labels)
+    np.savez_compressed('../Data_Sets/directed_motion_dataset1.npz', X=dataset_array, y=labels)
     print("Dataset saved and ready for LSTM!")
 
 
@@ -175,7 +175,7 @@ def main():
 
     if (1):
         # Data set generation
-        num_samples = 2500
+        num_samples = 40
         data_generation_to_be_saved(N_steps, time_step, num_samples)
 
     print("\nAll tasks completed successfully!")

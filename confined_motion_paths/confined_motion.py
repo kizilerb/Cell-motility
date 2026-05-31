@@ -159,7 +159,7 @@ def data_generation_to_be_saved(N_steps, dt, num_samples):
     labels = np.full(num_samples, 2) 
     
     # Save using X and y notation
-    np.savez_compressed('./confined_diffusion_dataset.npz', X=dataset_array, y=labels)
+    np.savez_compressed('../Data_Sets/confined_diffusion_dataset.npz', X=dataset_array, y=labels)
     print("Confined Motion Dataset (Label 2) saved and ready for LSTM!")
 
 
@@ -185,7 +185,7 @@ def main():
         # Plateu : The physical limit where the cell can no longer move further away.
         visualize_analysis(confined_track, f"Confined Motion (D={D_val:.2f}, R={R_val:.1f}μm)", theory_slope=0.05, dt=time_step)
 
-    num_samples = 2500 
+    num_samples = 40
     data_generation_to_be_saved(N_frames, time_step, num_samples)
 
     print("\nAll tasks completed successfully!")

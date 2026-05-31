@@ -185,7 +185,7 @@ def data_generation_to_be_saved(N_steps, num_samples):
     # These are also concatenated to have a labeled 2000 motions data for anomalous
     sub_labels = np.concatenate((fbm_sub_labels, levy_sub_labels))
     
-    np.savez_compressed('./anomalous_diffusion_dataset.npz', 
+    np.savez_compressed('../Data_Sets/anomalous_diffusion_dataset1.npz', 
                         X=combined_trajectories, 
                         y=main_labels, 
                         sub_classes=sub_labels)
@@ -220,7 +220,7 @@ def main():
 		# theory slope is used to show how much the particle "deviates" from the standard Brownian model.
 		visualize_analysis(levy_track, f"Lévy Flight (Super-diffusive, mu={random_mu:.2f}, min step= {random_min_step:.2f})", theory_slope=3-random_mu)
 	
-	num_samples = 1250
+	num_samples = 20
 	data_generation_to_be_saved(N_steps, num_samples)
 	print("\nAll tasks completed successfully!")
 	
