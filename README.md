@@ -3,15 +3,17 @@
 A Python and PyTorch deep learning project developed for my undergraduate thesis at Istanbul Technical University (*Deep Learning-Based Classification of Cell Motility Phenotypes Using Synthetic Trajectories*). It generates synthetic 2D single-particle tracking trajectories across four motility phenotypes and trains an LSTM classifier to distinguish them from raw `(x, y)` coordinate sequences.
 
 ## Motility Classes
-
-| `0` | **Normal Diffusion** | Unrestricted Brownian random walk
-| `1` | **Directed Motion** | Active drift velocity combined with random diffusion (validated via Wagner Hybrid R-ratio)
-| `2` | **Confined Diffusion** | Brownian motion reflecting inside a circular boundary radius
-| `3` | **Anomalous Diffusion** | Sub-diffusive Fractional Brownian Motion (fBm) and super-diffusive Lévy flights
+```text
+| `0` | Normal Diffusion | Unrestricted Brownian random walk
+| `1` | Directed Motion | Active drift velocity combined with random diffusion (validated via Wagner Hybrid R-ratio)
+| `2` | Confined Diffusion | Brownian motion reflecting inside a circular boundary radius
+| `3` | Anomalous Diffusion | Sub-diffusive Fractional Brownian Motion (fBm) and super-diffusive Lévy flights
 
 Simulated tracks are generated with randomized parameter ranges and Gaussian localization noise to mimic real microscopy tracking errors.
-
+```
 ## Repository Structure
+
+```text
 .
 ├── Data_Sets/               # Consolidated .npz datasets ready for training and testing
 ├── LSTM_model/              # Model training, evaluation scripts, and saved weights (.pth)
@@ -21,6 +23,7 @@ Simulated tracks are generated with randomized parameter ranges and Gaussian loc
 ├── normal_diffusion_paths/  # Normal diffusion simulator, inspector, and dataset
 ├── figure_extraction.py     # Trajectory and MSD plotting utilities
 └── .gitignore
+```
 
 ## Baseline Results
 
@@ -35,7 +38,7 @@ Evaluated across 2,000 unseen test trajectories (500 per class, 80:20 stratified
 Most misclassifications occurred between *Anomalous* and *Normal* tracks (181/500), where high-exponent fBm ($\alpha = 0.90$) mathematically converges toward standard Brownian motion.
 
 ## Usage
-
+```bash
 # 1. Generate or inspect trajectories for a specific class
 python normal_diffusion_paths/normal_diffusion.py
 python normal_diffusion_paths/inspect_data_file_normal.py
@@ -48,6 +51,7 @@ python LSTM_model/ai_test.py
 
 # 4. Generate trajectory and MSD plots
 python figure_extraction.py
+```
 
 ## Planned Refactoring & Roadmap
 
